@@ -45,6 +45,8 @@ export type Transaction = {
   amount: number;
   status: string;
   date: string;
+  userName?: string;
+  userEmail?: string;
 };
 
 export function formatNaira(value: number) {

@@ -591,7 +591,18 @@ type TransactionDoc = {
   createdAt?: string;
   dateInitiated?: string;
   date?: string;
+  user?: string | { email?: string; firstName?: string; lastName?: string };
+  meta?: { action?: string; reason?: string; calculateAmount?: unknown };
 };
+
+/** What the money actually was: "credit"/"debit" alone would call winnings a deposit. */
+function transactionLabel(tx: TransactionDoc): string {
+  if (tx.meta?.action) return tx.meta.action;
+  if (tx.meta?.reason) return tx.meta.reason;
+  if (tx.type === "credit") return tx.meta?.calculateAmount ? "Deposit" : "Wallet credit";
+  // Withdrawals made before approval existed carry no details.
+  return "Withdrawal";
+}
 
 export async function getTransactions(): Promise<Transaction[]> {
   const res = await apiFetch<TransactionDoc[] | { docs?: TransactionDoc[] }>("/v1/transactions", {
@@ -626,12 +637,9 @@ export async function getAdminTransactions(page = 1): Promise<Transaction[]> {
   const list = Array.isArray(res) ? res : (res?.docs ?? []);
   return list.map((tx) => ({
     id: tx._id ?? tx.id ?? "",
-    type:
-      tx.type === "debit" || tx.type === "Withdrawal"
-        ? "Withdrawal"
-        : tx.type === "credit" || tx.type === "Deposit"
-          ? "Deposit"
-          : tx.type ?? "Deposit",
+    type: transactionLabel(tx),
+    userName: typeof tx.user === "object" ? [tx.user?.firstName, tx.user?.lastName].filter(Boolean).join(" ") : undefined,
+    userEmail: typeof tx.user === "object" ? tx.user?.email : undefined,
     amount: tx.amount ?? 0,
     status:
       tx.status === "success" || tx.status === "completed" || tx.status === "successful"

@@ -53,10 +53,11 @@ export default function AdminPayments() {
       {tab === "transactions" && (
         <section>
           {txLoading ? (
-            <AdminTable columns={["Type", "Date", "Amount", "Status"]}>
+            <AdminTable columns={["Type", "User", "Date", "Amount", "Status"]}>
               {Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i} className="border-b border-border last:border-0">
                   <td className="px-5 py-3.5"><div className="h-4 w-20 animate-pulse rounded bg-muted" /></td>
+                  <td className="px-5 py-3.5"><div className="h-4 w-28 animate-pulse rounded bg-muted" /></td>
                   <td className="px-5 py-3.5"><div className="h-4 w-24 animate-pulse rounded bg-muted" /></td>
                   <td className="px-5 py-3.5"><div className="h-4 w-16 animate-pulse rounded bg-muted" /></td>
                   <td className="px-5 py-3.5"><div className="h-5 w-16 animate-pulse rounded bg-muted" /></td>
@@ -64,10 +65,14 @@ export default function AdminPayments() {
               ))}
             </AdminTable>
           ) : transactions.length ? (
-            <AdminTable columns={["Type", "Date", "Amount", "Status"]}>
+            <AdminTable columns={["Type", "User", "Date", "Amount", "Status"]}>
               {transactions.map((t) => (
                 <tr key={t.id} className="border-b border-border last:border-0">
                   <td className="px-5 py-3.5 font-medium">{t.type}</td>
+                  <td className="px-5 py-3.5">
+                    <div>{t.userName || "—"}</div>
+                    <div className="text-xs text-muted-foreground">{t.userEmail}</div>
+                  </td>
                   <td className="px-5 py-3.5 text-muted-foreground">{t.date}</td>
                   <td className="num px-5 py-3.5 font-semibold">{formatNaira(t.amount)}</td>
                   <td className="px-5 py-3.5">
