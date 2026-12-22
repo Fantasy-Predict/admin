@@ -650,9 +650,15 @@ export async function getAdminTransactions(page = 1): Promise<Transaction[]> {
 export type AdminWithdrawal = {
   id: string;
   amount: number;
+  /** "old" = made before approval existed; it can't be approved here. */
   status: string;
   date: string;
+  userName?: string;
   userEmail?: string;
+  bankName?: string;
+  accountNumber?: string;
+  accountName?: string;
+  note?: string;
 };
 
 type WithdrawalDoc = {
@@ -661,25 +667,47 @@ type WithdrawalDoc = {
   amount?: number;
   status?: string;
   createdAt?: string;
-  dateInitiated?: string;
-  date?: string;
-  user?: string | { email?: string };
+  user?: string | { email?: string; firstName?: string; lastName?: string };
+  bankName?: string;
+  accountNumber?: string;
+  accountName?: string;
+  failureReason?: string | null;
 };
 
-export async function getAdminWithdrawals(page = 1, status?: string): Promise<AdminWithdrawal[]> {
-  let path = `/v1/admins/withdrawals?page=${page}`;
+export async function getAdminWithdrawals(status?: string): Promise<AdminWithdrawal[]> {
+  let path = "/v1/admins/withdrawals?page=1&limit=100";
   if (status) path += `&status=${encodeURIComponent(status)}`;
   const res = await apiFetch<WithdrawalDoc[] | { docs?: WithdrawalDoc[] }>(path, {
     token: getToken(),
   });
   const list = Array.isArray(res) ? res : (res?.docs ?? []);
-  return list.map((w) => ({
-    id: w._id ?? w.id ?? "",
-    amount: w.amount ?? 0,
-    status: w.status ?? "pending",
-    date: formatTxDate(w.createdAt ?? w.dateInitiated ?? w.date ?? ""),
-    userEmail: typeof w.user === "object" ? w.user?.email : undefined,
-  }));
+  return list.map((w) => {
+    const user = typeof w.user === "object" ? w.user : undefined;
+    return {
+      id: w._id ?? w.id ?? "",
+      amount: w.amount ?? 0,
+      status: w.status ?? "old",
+      date: formatTxDate(w.createdAt ?? ""),
+      userName: user ? [user.firstName, user.lastName].filter(Boolean).join(" ") : undefined,
+      userEmail: user?.email,
+      bankName: w.bankName,
+      accountNumber: w.accountNumber,
+      accountName: w.accountName,
+      note: w.failureReason ?? undefined,
+    };
+  });
+}
+
+export async function reviewWithdrawal(
+  id: string,
+  action: "approve" | "reject",
+  body: { password: string; reason?: string },
+): Promise<{ status: string }> {
+  return apiFetch(`/v1/admins/withdrawals/${id}/${action}`, { method: "POST", body });
+}
+
+export async function checkWithdrawal(id: string): Promise<{ status: string }> {
+  return apiFetch(`/v1/admins/withdrawals/${id}/check`, { method: "POST", body: {} });
 }
 
 // Matches that kicked off hours ago and still have no score — GET /v1/admins/matches/unscored
